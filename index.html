@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8eff4">
+<title>روزهای من 🌷</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f3f6;color:#493b49;font-family:Tahoma,Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px}header{text-align:center;padding:20px 8px}
+h1{font-size:30px;color:#a65d86;margin:8px}header p,small{color:#887783}
+.card{background:white;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #77556b12}
+h2{font-size:18px;margin-top:0}input,select,button{font:inherit;border-radius:11px;padding:12px;border:1px solid #e6dce4}
+input,select{width:100%;margin:6px 0;background:#fff}button{background:#a65d86;color:white;border:0;cursor:pointer}
+.add{width:100%;margin-top:8px}.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0e9ef}
+.task input{width:20px;margin:0}.task .name{flex:1}.done{text-decoration:line-through;color:#aaa}
+.delete{background:#f4e8ef;color:#a65d86;padding:8px 11px}.stats{display:flex;justify-content:space-around;text-align:center}
+.stats strong{display:block;font-size:23px;color:#a65d86;margin-bottom:5px}#message{text-align:center;color:#a65d86;line-height:2}
+</style>
+</head>
+<body>
+<main>
+<header><div style="font-size:42px">🌷</div><h1>روزهای من</h1><p>هر روز، یک فرصت تازه برای شکوفا شدن</p><div id="today"></div></header>
+<section class="card stats">
+<div><strong id="total">۰</strong><small>همه کارها</small></div>
+<div><strong id="finished">۰</strong><small>انجام شده</small></div>
+<div><strong id="remaining">۰</strong><small>باقی مانده</small></div>
+</section>
+<section class="card"><h2>✨ برنامه امروز من</h2><div id="tasks"></div><p id="message">امروز را با یک قدم کوچک شروع کن ❤️</p></section>
+<section class="card">
+<h2>📝 افزودن کار جدید</h2>
+<input id="taskName" placeholder="مثلاً تمرین سنتور">
+<select id="category">
+<option>رسیدگی به خودم</option><option>ورزش و سلامتی</option><option>هنر و خلاقیت</option><option>کارهای خانه</option><option>خانواده و دوستان</option><option>کار و پروژه</option><option>سایر</option>
+</select>
+<label>تاریخ انجام</label><input type="date" id="taskDate">
+<label>ساعت یادآوری</label><input type="time" id="taskTime">
+<button class="add" onclick="addTask()">افزودن به برنامه 🌸</button>
+</section>
+<section class="card"><h2>🔔 یادآوری‌ها</h2><p style="line-height:2;font-size:13px">برای دریافت اعلان وقتی برنامه باز است، اجازه اعلان را فعال کن.</p><button class="add" onclick="enableNotifications()">فعال کردن اعلان‌ها</button><p id="notice" style="font-size:12px"></p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let tasks=JSON.parse(localStorage.getItem('roozhayeMan')||'[]');
+const today=new Date();
+$('today').textContent=today.toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+$('taskDate').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+function save(){localStorage.setItem('roozhayeMan',JSON.stringify(tasks));render()}
+function addTask(){let name=$('taskName').value.trim();if(!name){alert('اول نام کار را بنویس 🌷');return}
+tasks.push({id:Date.now(),name,category:$('category').value,date:$('taskDate').value,time:$('taskTime').value,done:false,alerted:false});
+$('taskName').value='';$('taskTime').value='';save()}
+function render(){
+$('tasks').innerHTML='';
+tasks.forEach(t=>{let el=document.createElement('div');el.className='task';
+let check=document.createElement('input');check.type='checkbox';check.checked=t.done;check.onchange=()=>{t.done=check.checked;save()};
+let info=document.createElement('div');info.className='name'+(t.done?' done':'');
+let name=document.createElement('div');name.textContent=t.name;
+let details=document.createElement('small');details.textContent=t.category+(t.time?' • '+t.time:'');info.append(name,details);
+let del=document.createElement('button');del.className='delete';del.textContent='حذف';del.onclick=()=>{tasks=tasks.filter(x=>x.id!==t.id);save()};
+el.append(check,info,del);$('tasks').append(el)});
+let done=tasks.filter(t=>t.done).length;$('total').textContent=tasks.length;$('finished').textContent=done;$('remaining').textContent=tasks.length-done;
+$('message').textContent=tasks.length&&done===tasks.length?'آفرین! امروز فوق‌العاده بودی! 🌹':'هر قدم کوچک، یک موفقیت بزرگ است ❤️';
+}
+async function enableNotifications(){if(!('Notification'in window)){$('notice').textContent='مرورگر اعلان را پشتیبانی نمی‌کند.';return}
+let p=await Notification.requestPermission();$('notice').textContent=p==='granted'?'اعلان‌ها فعال شدند 🌷':'اجازه اعلان داده نشد.'}
+function checkReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;
+let now=new Date();tasks.forEach(t=>{if(t.done||t.alerted||!t.date||!t.time)return;let target=new Date(t.date+'T'+t.time);
+if(now>=target&&now-target<60000){new Notification('یادآوری روزهای من 🌷',{body:t.name});t.alerted=true;localStorage.setItem('roozhayeMan',JSON.stringify(tasks))}})}
+render();setInterval(checkReminders,15000);
+</script>
+</body>
+</html>
